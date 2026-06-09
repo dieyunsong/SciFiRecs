@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SciFiRecs · A Wider Map of the Future</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Fredoka:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+<style>
+  :root{
+    --ink:#1d1a16;
+    --paper:#fff4e4;
+    --paper2:#ffe9cf;
+    --red:#ff4438;
+    --yellow:#ffce2b;
+    --teal:#13b6c4;
+    --pink:#ff7bb0;
+    --blue:#3a6ff7;
+    --green:#2fbf71;
+    --purple:#8a5cf6;
+    --terra:#e0653a;
+    --gold:#f2a72e;
+    --sh:5px 5px 0 var(--ink);
+    --sh-sm:3px 3px 0 var(--ink);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"DM Sans",system-ui,sans-serif;
+    color:var(--ink);
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(255,206,43,.5), transparent 22%),
+      radial-gradient(circle at 88% 12%, rgba(255,123,176,.45), transparent 24%),
+      radial-gradient(circle at 80% 88%, rgba(19,182,196,.4), transparent 26%),
+      radial-gradient(circle at 15% 85%, rgba(58,111,247,.32), transparent 26%);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* subtle dotted texture */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:radial-gradient(var(--ink) .9px, transparent .9px);
+    background-size:22px 22px;opacity:.05;
+  }
+  .wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:26px 18px 80px}
+  .badge{
+    display:inline-block;background:var(--ink);color:var(--yellow);
+    font-family:"Fredoka";font-weight:600;letter-spacing:.6px;text-transform:uppercase;
+    font-size:13px;padding:6px 14px;border-radius:30px;transform:rotate(-2deg);
+  }
+  /* ---------- hero viewport (the starfield window) ---------- */
+  .viewport{
+    position:relative;margin-top:18px;border:3px solid var(--ink);border-radius:20px;
+    box-shadow:var(--sh);overflow:hidden;background:#0b0a13;
+    min-height:clamp(420px,64vh,560px);
+  }
+  #stars{position:absolute;inset:0}
+  #stars canvas{display:block}
+  .hero{
+    position:relative;z-index:2;padding:clamp(26px,5vw,52px);
+    display:flex;flex-direction:column;justify-content:center;min-height:inherit;
+    text-align:center;align-items:center;
+    pointer-events:none; /* let mouse hit the canvas for the warp effect */
+  }
+  .hero .badge{pointer-events:auto;background:var(--yellow);color:var(--ink)}
+  h1{
+    font-family:"Archivo Black";line-height:.94;margin:16px 0 8px;color:#fff;
+    font-size:clamp(40px,8.5vw,76px);letter-spacing:-1.5px;
+    text-shadow:4px 4px 0 var(--ink), 0 0 32px rgba(58,111,247,.45);
+  }
+  h1 .lit{color:var(--yellow)}
+  .sub{
+    font-size:clamp(16px,2.7vw,21px);max-width:40ch;font-weight:500;color:#f3ecdf;
+    text-shadow:0 1px 8px rgba(0,0,0,.6);margin:0 auto 22px;
+  }
+  /* ---------- buttons ---------- */
+  .btn{
+    font-family:"Fredoka";font-weight:600;cursor:pointer;border:3px solid var(--ink);
+    border-radius:14px;box-shadow:var(--sh);background:var(--yellow);color:var(--ink);
+    padding:15px 28px;font-size:20px;transition:transform .08s ease,box-shadow .08s ease;
+    display:inline-flex;align-items:center;gap:10px;text-decoration:none;pointer-events:auto;
+  }
+  .btn:hover{transform:translate(2px,2px);box-shadow:var(--sh-sm)}
+  .btn:active{transform:translate(5px,5px);box-shadow:0 0 0 var(--ink)}
+  .btn.red{background:var(--red);color:#fff}
+  .hint{
+    margin:14px 0 0;font-family:"Fredoka";font-weight:500;font-size:13px;
+    color:#cfc7ba;letter-spacing:.3px;pointer-events:none;
+  }
+  /* ---------- info strip ---------- */
+  .strip{display:flex;flex-wrap:wrap;gap:14px;margin-top:22px}
+  .factcard{
+    flex:1 1 220px;background:#fffdf8;border:3px solid var(--ink);border-radius:16px;
+    box-shadow:var(--sh-sm);padding:16px 18px;
+  }
+  .factcard .big{font-family:"Archivo Black";font-size:34px;line-height:1}
+  .factcard .lbl{font-family:"Fredoka";font-weight:600;font-size:14.5px;margin-top:4px}
+  .factcard.c1 .big{color:var(--red)} .factcard.c2 .big{color:var(--teal)} .factcard.c3 .big{color:var(--purple)}
+  .stat-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;justify-content:center}
+  .pill{font-family:"Fredoka";font-weight:500;font-size:13.5px;background:var(--paper2);
+    border:2.5px solid var(--ink);border-radius:30px;padding:6px 14px;box-shadow:var(--sh-sm)}
+  .foot{text-align:center;margin-top:30px;font-size:13px;color:#7a6f5e;max-width:48ch;margin-inline:auto}
+  @media(max-width:520px){
+    h1{text-shadow:3px 3px 0 var(--ink)}
+    .factcard .big{font-size:28px}
+  }
+</style>
+
+<div class="wrap">
+
+  <!-- ============ HERO: STARFIELD VIEWPORT ============ -->
+  <div class="viewport">
+    <div id="stars"></div>
+    <div class="hero">
+      <span class="badge">★ SciFiRecs · 100 novels, one map ★</span>
+      <h1>Travel the <span class="lit">whole</span> galaxy of sci-fi.</h1>
+      <p class="sub">A reading map that trades a few familiar names for a wider sky — every era from 1666 to 2024, every corner of the world. Find the three books written for you.</p>
+      <a class="btn red" href="sf_quiz.html">Take the quiz →</a>
+      <p class="hint">↑ move your cursor to warp the stars</p>
+    </div>
+  </div>
+
+  <!-- ============ FACTS ============ -->
+  <div class="strip">
+    <div class="factcard c1"><div class="big">100</div><div class="lbl">hand-picked novels</div></div>
+    <div class="factcard c2"><div class="big">25+</div><div class="lbl">countries &amp; traditions</div></div>
+    <div class="factcard c3"><div class="big">1666–2024</div><div class="lbl">every era of the future</div></div>
+  </div>
+
+  <div class="stat-row">
+    <span class="pill">🪐 Space opera</span>
+    <span class="pill">🌍 Afrofuturism</span>
+    <span class="pill">🤖 Cyberpunk</span>
+    <span class="pill">🌱 Climate fiction</span>
+    <span class="pill">🏳️‍🌈 Queer SF</span>
+    <span class="pill">🌀 Weird &amp; literary</span>
+  </div>
+
+  <p class="foot">No right answers. There are no wrong books, only books you haven't met yet. →
+    <a href="sf_quiz.html" style="color:var(--ink)"><b>Start the quiz</b></a></p>
+
+</div>
+
+<script>
+/* ============================================================
+   p5.js STARFIELD — warp-speed stars in the SciFiRecs palette.
+   Instance mode so it stays scoped to the #stars canvas.
+   ============================================================ */
+const PALETTE = ["#ffffff","#ffce2b","#13b6c4","#ff7bb0","#3a6ff7","#2fbf71","#8a5cf6","#ff4438"];
+
+const sketch = (p) => {
+  let stars = [];
+  let host, w, h, cx, cy;
+  let speed = 0;        // current warp speed (0 = drift, 1 = full warp)
+  let hovering = false;
+
+  class Star{
+    constructor(){ this.reset(true); }
+    reset(spread){
+      // 3D-ish space: z is distance toward the viewer
+      this.x = p.random(-w, w);
+      this.y = p.random(-h, h);
+      this.z = spread ? p.random(w) : w;
+      this.pz = this.z;
+      // weight toward white so it reads as a starfield, with palette accents
+      this.col = p.random() < 0.6 ? "#ffffff" : p.random(PALETTE);
+    }
+    update(){
+      this.pz = this.z;
+      this.z -= (1.4 + speed * 13);
+      if(this.z < 1){ this.reset(false); this.pz = this.z; }
+    }
+    draw(){
+      const sx = (this.x / this.z) * w + cx;
+      const sy = (this.y / this.z) * h + cy;
+      const px = (this.x / this.pz) * w + cx;
+      const py = (this.y / this.pz) * h + cy;
+      const r = p.map(this.z, 0, w, 3.2, 0.4, true);
+      p.stroke(this.col);
+      p.strokeWeight(r);
+      p.line(px, py, sx, sy);   // streak length grows with speed -> warp trails
+    }
+  }
+
+  function syncSize(){
+    const rect = host.getBoundingClientRect();
+    w = Math.max(1, Math.round(rect.width));
+    h = Math.max(1, Math.round(rect.height));
+    cx = w / 2; cy = h / 2;
+    p.resizeCanvas(w, h);
+  }
+
+  p.setup = () => {
+    host = document.getElementById('stars');
+    const rect = host.getBoundingClientRect();
+    w = Math.max(1, Math.round(rect.width));
+    h = Math.max(1, Math.round(rect.height));
+    cx = w / 2; cy = h / 2;
+    p.createCanvas(w, h).parent(host);
+    p.background(11, 10, 19);
+    const n = p.constrain(Math.floor((w * h) / 1500), 120, 460);
+    for(let i = 0; i < n; i++) stars.push(new Star());
+
+    const v = document.querySelector('.viewport');
+    v.addEventListener('mouseenter', () => hovering = true);
+    v.addEventListener('mouseleave', () => hovering = false);
+    v.addEventListener('mousemove', () => hovering = true);
+    // touch: a tap warps briefly
+    v.addEventListener('touchstart', () => { hovering = true; }, {passive:true});
+    v.addEventListener('touchend',   () => { hovering = false; });
+  };
+
+  p.draw = () => {
+    // ease speed toward target so warp accel/decel feels smooth
+    speed += ((hovering ? 1 : 0) - speed) * 0.05;
+
+    // translucent wash -> soft warp afterglow instead of a hard clear
+    p.noStroke();
+    p.fill(11, 10, 19, 58);   // #0b0a13
+    p.rect(0, 0, w, h);
+
+    for(const s of stars){ s.update(); s.draw(); }
+  };
+
+  p.windowResized = syncSize;
+};
+
+new p5(sketch);
+</script>
+</html>
